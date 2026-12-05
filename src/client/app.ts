@@ -1369,7 +1369,7 @@ function syncViewVisibility(): void {
 
   if (regView) regView.hidden = true;
   if (navEl) navEl.hidden = false;
-  if (guestCard) guestCard.hidden = !!currentUser;
+  if (guestCard) guestCard.hidden = !authReady || !!currentUser;
   show(currentView || "today");
 }
 
@@ -2649,6 +2649,7 @@ subscribeAuth((user) => {
   authReady = true;
   renderAuthBar();
   renderAccountCard();
+  syncViewVisibility();
   void (async () => {
     await initProfile();
     await load();

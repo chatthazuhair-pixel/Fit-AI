@@ -149,7 +149,7 @@ input,select,textarea{width:100%;padding:11px 13px;border-radius:10px;border:1px
 .recap-item h3{font-size:.95rem;margin-bottom:6px;color:var(--blue)}
 .recap-item p{margin:0;font-size:.9rem;color:var(--ink);line-height:1.5}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}#toast.on{opacity:1}
-.view[hidden],#onboardingView[hidden]{display:none}
+[hidden],.view[hidden],#onboardingView[hidden],#guestWelcome[hidden]{display:none !important}
 h2{font-size:1.18rem;margin-bottom:10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -218,7 +218,7 @@ h2{font-size:1.18rem;margin-bottom:10px}
 </section>
 
 <section class="view" id="today">
- <div class="card guest-card" id="guestWelcome">
+ <div class="card guest-card" id="guestWelcome" hidden>
   <div>
    <div class="eyebrow">Get your personal plan</div>
    <h2>Sign in with Google to register your profile</h2>
