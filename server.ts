@@ -948,6 +948,10 @@ app.get("/", (_req, res) => {
   res.sendFile(path.join(staticDir, "index.html"));
 });
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`FitAI server listening on http://0.0.0.0:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`FitAI server listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+export default app;
