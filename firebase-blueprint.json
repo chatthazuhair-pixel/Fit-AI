@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "FitAI user fitness preferences, display name, and age group (never stores birthday or contact info).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's chosen display name for personalized greeting and coaching.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "age_group": {
+          "type": "string",
+          "enum": ["teen", "adult"]
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "level": {
+          "type": "string",
+          "enum": ["beginner", "intermediate", "advanced"]
+        },
+        "equipment": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "diet": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "age_group", "goal", "level", "equipment", "diet", "updatedAt"]
+    },
+    "MealEntry": {
+      "title": "MealEntry",
+      "description": "A logged food item from the FitAI catalogue with estimated portion weight and macros.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "day": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "foodId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "meal_type": {
+          "type": "string",
+          "enum": ["Breakfast", "Lunch", "Dinner", "Snack"]
+        },
+        "portion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "grams": {
+          "type": "number"
+        },
+        "kcal": {
+          "type": "number"
+        },
+        "protein": {
+          "type": "number"
+        },
+        "carbs": {
+          "type": "number"
+        },
+        "fat": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "day",
+        "foodId",
+        "name",
+        "meal_type",
+        "portion",
+        "grams",
+        "kcal",
+        "protein",
+        "carbs",
+        "fat",
+        "createdAt"
+      ]
+    },
+    "WorkoutEntry": {
+      "title": "WorkoutEntry",
+      "description": "A completed home workout session record including training method, MET-estimated calories burned, and exercise names.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "day": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "minutes": {
+          "type": "number"
+        },
+        "level": {
+          "type": "string",
+          "enum": ["beginner", "intermediate", "advanced"]
+        },
+        "method": {
+          "type": "string",
+          "enum": ["circuit", "strength", "hiit", "mobility", "emom"]
+        },
+        "caloriesBurned": {
+          "type": "number",
+          "description": "Estimated kcal burned from Compendium MET values, level, and duration."
+        },
+        "exercises": {
+          "type": "array",
+          "description": "Bounded list of up to 15 completed exercise names."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "day", "minutes", "level", "method", "caloriesBurned", "exercises", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private fitness profile document for a signed-in user (docId is 'main')."
+    },
+    "/users/{userId}/meals/{mealId}": {
+      "schema": {
+        "$ref": "#/entities/MealEntry"
+      },
+      "description": "Private meal diary entries belonging to a signed-in user."
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": {
+        "$ref": "#/entities/WorkoutEntry"
+      },
+      "description": "Private completed workout sessions belonging to a signed-in user."
+    }
+  }
+}

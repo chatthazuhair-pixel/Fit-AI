@@ -1,0 +1,151 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId && request.auth.token.email_verified == true;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'age_group', 'goal', 'level', 'equipment', 'diet', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'displayName', 'age_group', 'goal', 'level', 'equipment', 'diet', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 60 &&
+        data.age_group is string &&
+        data.age_group in ['teen', 'adult'] &&
+        data.goal is string &&
+        data.goal.size() >= 1 &&
+        data.goal.size() <= 30 &&
+        data.level is string &&
+        data.level in ['beginner', 'intermediate', 'advanced'] &&
+        data.equipment is string &&
+        data.equipment.size() <= 120 &&
+        data.diet is string &&
+        data.diet.size() <= 80 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidMealEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'day', 'foodId', 'name', 'meal_type', 'portion', 'grams', 'kcal', 'protein', 'carbs', 'fat', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'day', 'foodId', 'name', 'meal_type', 'portion', 'grams', 'kcal', 'protein', 'carbs', 'fat', 'createdAt']) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.day is string &&
+        data.day.size() == 10 &&
+        data.day.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.foodId is string &&
+        data.foodId.size() >= 1 &&
+        data.foodId.size() <= 64 &&
+        data.foodId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 120 &&
+        data.meal_type is string &&
+        data.meal_type in ['Breakfast', 'Lunch', 'Dinner', 'Snack'] &&
+        data.portion is string &&
+        data.portion.size() >= 1 &&
+        data.portion.size() <= 120 &&
+        data.grams is number &&
+        data.grams > 0 &&
+        data.grams <= 3000 &&
+        data.kcal is number &&
+        data.kcal >= 0 &&
+        data.kcal <= 20000 &&
+        data.protein is number &&
+        data.protein >= 0 &&
+        data.protein <= 1000 &&
+        data.carbs is number &&
+        data.carbs >= 0 &&
+        data.carbs <= 2000 &&
+        data.fat is number &&
+        data.fat >= 0 &&
+        data.fat <= 1000 &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function isValidWorkoutEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'day', 'minutes', 'level', 'method', 'caloriesBurned', 'exercises', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'day', 'minutes', 'level', 'method', 'caloriesBurned', 'exercises', 'createdAt']) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.day is string &&
+        data.day.size() == 10 &&
+        data.day.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.minutes is number &&
+        data.minutes >= 5 &&
+        data.minutes <= 45 &&
+        data.level is string &&
+        data.level in ['beginner', 'intermediate', 'advanced'] &&
+        data.method is string &&
+        data.method in ['circuit', 'strength', 'hiit', 'mobility', 'emom'] &&
+        data.caloriesBurned is number &&
+        data.caloriesBurned >= 1 &&
+        data.caloriesBurned <= 2000 &&
+        data.exercises is list &&
+        data.exercises.size() <= 15 &&
+        (data.exercises.size() == 0 || (data.exercises[0] is string && data.exercises[0].size() <= 100)) &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    match /users/{userId}/profile/{docId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'main';
+      allow list: if isVerifiedOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'main' && isValidUserProfile(incoming(), userId);
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        docId == 'main' &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'age_group', 'goal', 'level', 'equipment', 'diet', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'main';
+    }
+
+    match /users/{userId}/meals/{mealId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(mealId);
+      allow list: if isVerifiedOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(mealId) && isValidMealEntry(incoming(), userId);
+      allow update: if false;
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(mealId);
+    }
+
+    match /users/{userId}/workouts/{workoutId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(workoutId);
+      allow list: if isVerifiedOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(workoutId) && isValidWorkoutEntry(incoming(), userId);
+      allow update: if false;
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(workoutId);
+    }
+  }
+}

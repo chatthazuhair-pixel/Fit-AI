@@ -1,0 +1,8 @@
+{
+  "name": "FitAI",
+  "description": "Your everyday fitness companion for home workouts, meal tracking, nutrition estimates, and AI coaching.",
+  "requestFramePermissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

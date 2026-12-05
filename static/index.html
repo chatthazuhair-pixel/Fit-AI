@@ -2,97 +2,276 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FitAI</title>
+<meta name="description" content="Your everyday fitness companion for home workouts, meal tracking, nutrition estimates, and AI coaching.">
+<meta property="og:title" content="FitAI">
+<meta property="og:description" content="Your everyday fitness companion for home workouts, meal tracking, nutrition estimates, and AI coaching.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💪</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-:root{--bg:#f3f6fb;--ink:#0d1b2a;--mut:#5a6b7f;--card:#fff;--line:#dbe3ef;--blue:#2b59ff;--pro:#2b59ff;--carb:#ffb703;--fat:#fb5607;--ok:#12a36b}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1320;--ink:#e8eef8;--mut:#93a4bb;--card:#131f33;--line:#23324b;--blue:#6f8cff;--pro:#6f8cff}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif}
+:root{--bg:#f4f7fb;--ink:#0d1b2a;--mut:#55657a;--card:#ffffff;--line:#dde5f0;--blue:#2554ff;--blue-soft:rgba(37,84,255,.08);--pro:#2554ff;--carb:#f59e0b;--fat:#f97316;--ok:#10b981}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--ink:#eaf0f8;--mut:#94a5bc;--card:#121d31;--line:#22314a;--blue:#6d8bff;--blue-soft:rgba(109,139,255,.12);--pro:#6d8bff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,h3,.big{font-family:Sora,system-ui,sans-serif;margin:0}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-.bar{max-width:980px;margin:auto;padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.logo{font:800 1.5rem Sora;letter-spacing:-.02em}.logo b{color:var(--blue)}
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{max-width:1020px;margin:auto;padding:12px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.logo{font:800 1.45rem Sora;letter-spacing:-.025em}.logo b{color:var(--blue)}
 nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto}
-nav button{background:none;border:0;color:var(--mut);padding:8px 14px;border-radius:999px;font:600 .95rem "Nunito Sans";cursor:pointer}
-nav button[aria-current=true]{background:var(--blue);color:#fff}
-nav button:hover{background:var(--line);color:var(--ink)}
-main{max-width:980px;margin:auto;padding:20px 16px 80px}
-.hero{position:relative;overflow:hidden;background:linear-gradient(125deg,var(--card),color-mix(in srgb,var(--blue) 9%,var(--card)));padding:clamp(22px,4vw,36px)}
-.eyebrow{color:var(--blue);font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
-.hero h1{font-size:clamp(1.55rem,4vw,2.35rem);line-height:1.18;max-width:650px;margin-bottom:12px;letter-spacing:-.035em}
-.hero p{max-width:620px;color:var(--mut);margin:0 0 18px}
-.hero-actions{display:flex;gap:10px;flex-wrap:wrap}
-.btn:hover{filter:brightness(.96);transform:translateY(-1px)}
-.btn{transition:transform .15s,filter .15s}
+nav button{background:none;border:0;color:var(--mut);padding:8px 13px;border-radius:8px;font:600 .95rem "Nunito Sans";cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:color .15s,background .15s}
+nav button[aria-current=true]{color:var(--blue);background:var(--blue-soft);border-bottom-color:var(--blue)}
+nav button:hover{color:var(--ink);background:color-mix(in srgb,var(--line) 45%,transparent)}
+.auth-box{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.auth-user{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.auth-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.auth-name{font-size:.88rem;font-weight:700;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn-google{display:inline-flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:9px 15px;border-radius:10px;font-size:.9rem;font-weight:700}
+.btn-sm{padding:6px 12px;border-radius:8px;font-size:.84rem}
+.btn-xs{padding:4px 10px;border-radius:8px;font-size:.8rem}
+main{max-width:1020px;margin:auto;padding:22px 18px 84px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 1px 2px rgba(13,27,42,.03)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(130deg,var(--card),var(--blue-soft));padding:clamp(22px,4vw,34px)}
+.eyebrow{color:var(--blue);font-size:.76rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase;margin-bottom:8px}
+.hero h1{font-size:clamp(1.6rem,3.8vw,2.3rem);line-height:1.18;max-width:680px;margin-bottom:10px;letter-spacing:-.03em}
+.hero p{max-width:640px;color:var(--mut);margin:0 0 14px}
+.hero-meta{font-size:.9rem;font-weight:600;color:var(--ink);opacity:.85;margin-bottom:18px}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--blue);color:#fff;border:0;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer;transition:transform .15s,filter .15s}
+.btn:hover{filter:brightness(.95);transform:translateY(-1px)}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+:focus-visible{outline:3px solid var(--carb);outline-offset:2px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .section-intro{color:var(--mut);margin:-4px 0 14px}
-
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:16px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
-.ringwrap{position:relative;max-width:300px;margin:auto}.center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
-.big{font-size:2.6rem;font-weight:800;line-height:1}.mut{color:var(--mut);font-size:.9rem}
+.guest-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-color:color-mix(in srgb,var(--blue) 32%,var(--line));background:linear-gradient(120deg,var(--card),var(--blue-soft))}
+.focus-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 22px}
+.grid{display:grid;grid-template-columns:minmax(240px,310px) 1fr;gap:18px}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.ringwrap{position:relative;max-width:290px;margin:auto}.center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.big{font-size:2.55rem;font-weight:800;line-height:1}.mut{color:var(--mut);font-size:.9rem}
 .macros{display:grid;gap:10px;align-content:center}
 .macro{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:none;color:inherit;text-align:left;font:inherit}
 .macro i{width:12px;height:12px;border-radius:50%}.macro strong{margin-left:auto;font:800 1.2rem Sora}.macro.off{opacity:.4}
-input,select,textarea,button{font:inherit}
-input,select,textarea{width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.btn{background:var(--blue);color:#fff;border:0;padding:11px 18px;border-radius:10px;font-weight:600;cursor:pointer}
-.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.45;cursor:not-allowed}
-:focus-visible{outline:3px solid var(--carb);outline-offset:2px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.chip{border:1px solid var(--line);background:none;color:var(--ink);padding:7px 13px;border-radius:999px;cursor:pointer}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:7px 13px;border-radius:10px;cursor:pointer;font-weight:600;font-size:.9rem}
 .chip:hover,.chip[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 160px}.row>.btn{flex:0 0 auto}
-.meal{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.meal:last-child{border-bottom:0}
-.meal-entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin:14px 0}
-.field{display:grid;gap:6px;font-weight:800;font-size:.9rem;color:var(--mut)}
+.choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:10px 0}
+.choice-card{display:grid;gap:4px;text-align:left;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+.choice-card b{font-family:Sora,sans-serif;font-size:.95rem}
+.choice-card[aria-pressed=true]{border-color:var(--blue);background:var(--blue-soft);box-shadow:inset 0 0 0 1px var(--blue)}
+.reg-shell{max-width:760px;margin:12px auto}
+.reg-step{margin-bottom:20px}
+.reg-label{display:block;font-family:Sora,sans-serif;font-size:.95rem;font-weight:700;margin-bottom:8px}
+.reg-actions{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.sug-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.sug-card{display:flex;flex-direction:column;gap:8px;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.sug-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.82rem}
+.sug-slot{font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.06em}
+.sug-title{font-family:Sora,sans-serif;font-size:.96rem}
+.sug-items{font-size:.85rem}
+.sug-reason{font-size:.84rem;flex:1}
+.meal-search-wrap{position:relative}
+.search-results{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.search-hit{width:100%;display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;text-align:left}
+.search-hit:last-child{border-bottom:0}
+.search-hit:hover{background:var(--blue-soft)}
+.meal-group-head{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 4px}
+.meal-group-head:first-child{margin-top:2px}
+.meal-group-title,.plan-phase{font:800 .92rem Sora;color:var(--blue);margin:14px 0 4px}
+.meal-group-head .meal-group-title{margin:0}
+.meal{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.meal:last-child{border-bottom:0}
+.meal-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.meal-entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.field{display:grid;gap:6px;font-weight:700;font-size:.88rem;color:var(--mut)}
 .field input,.field select{font-weight:400;color:var(--ink)}
-.meal-entry-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
-#foodHint{flex:1 1 250px}
-.meal-group-title,.plan-phase{font:800 .92rem Sora;color:var(--blue);margin:15px 0 4px}
-.plan-phase:first-child{margin-top:4px}
-.ex{align-items:flex-start}
-.ex input{margin-top:4px}
+.meal-entry-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0}
+.method-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0 16px}
+.method-card{display:grid;gap:3px;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.method-card b{font-family:Sora,sans-serif;font-size:.93rem}
+.method-card[aria-pressed=true]{border-color:var(--blue);background:var(--blue-soft);box-shadow:inset 0 0 0 1px var(--blue)}
+.ex{display:flex;gap:14px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;cursor:pointer}
+.ex input{width:22px;height:22px;margin-top:3px;accent-color:var(--ok)}.ex.done{opacity:.55}.ex.done b{text-decoration:line-through}
 .ex-copy{display:grid;gap:4px}
-.ex{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;cursor:pointer}
-.ex input{width:22px;height:22px;accent-color:var(--ok)}.ex.done{opacity:.55}.ex.done b{text-decoration:line-through}
 .prog{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin:12px 0}.prog div{height:100%;width:0;background:var(--ok);transition:width .3s}
+.guide-timer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.guide-clock{font:800 1.45rem Sora;min-width:64px}
 .chat{display:grid;gap:10px;margin-bottom:14px;max-height:50vh;overflow:auto}
 .bub{padding:12px 15px;border-radius:14px;max-width:85%;white-space:pre-wrap}.me{background:var(--blue);color:#fff;justify-self:end}.ai{background:var(--bg);border:1px solid var(--line)}
-.pill{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.85rem}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
-.view[hidden]{display:none}h2{font-size:1.2rem;margin-bottom:12px}
+.coach-ctx{font-size:.86rem;color:var(--mut);margin:-4px 0 14px}
+.tnum{font-variant-numeric:tabular-nums}
+.hist-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.hist-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hist-month-label{font:800 1.05rem Sora;min-width:142px;text-align:center}
+.hist-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+@media(max-width:780px){.hist-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.kpi-label{font-size:.8rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.kpi-val{font:800 1.65rem Sora;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi-sub{font-size:.82rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.hist-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,1fr);gap:18px;align-items:start}
+@media(max-width:880px){.hist-layout{grid-template-columns:1fr}}
+.cal-legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:.82rem;color:var(--mut);margin-bottom:12px}
+.cal-legend span{display:inline-flex;align-items:center;gap:6px}
+.leg-dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+.leg-wk{background:var(--ok)}.leg-meal{background:var(--blue)}.leg-sel{border:2px solid var(--carb);background:transparent}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:6px;text-align:center;font-size:.78rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-empty{min-height:76px;border-radius:10px;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.cal-day{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;min-height:76px;padding:7px 7px 6px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.cal-day:hover{border-color:var(--blue)}
+.cal-day.has-wk{background:color-mix(in srgb,var(--ok) 9%,var(--bg));border-color:color-mix(in srgb,var(--ok) 35%,var(--line))}
+.cal-day.has-meal:not(.has-wk){background:color-mix(in srgb,var(--blue) 7%,var(--bg))}
+.cal-day.is-today{box-shadow:inset 0 0 0 1px var(--blue)}
+.cal-day[aria-pressed=true]{border-color:var(--carb);box-shadow:0 0 0 2px color-mix(in srgb,var(--carb) 40%,transparent)}
+.cal-top{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.cal-num{font:800 .88rem Sora;font-variant-numeric:tabular-nums}
+.cal-today-txt{font-size:.66rem;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.04em}
+.cal-marks{display:grid;gap:2px;margin-top:4px;font-size:.7rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.cal-wk-tag{color:var(--ok);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-meal-tag{color:var(--blue);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-none{color:var(--mut);opacity:.5}
+@media(max-width:560px){.cal-day,.cal-empty{min-height:62px;padding:5px}.cal-marks{font-size:.64rem}}
+.day-panel{position:sticky;top:76px}
+@media(max-width:880px){.day-panel{position:static}}
+.day-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.day-stat{padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.day-stat span{display:block;font-size:.76rem;color:var(--mut);font-weight:700}
+.day-stat strong{display:block;font:800 1.15rem Sora;margin-top:2px;font-variant-numeric:tabular-nums}
+.day-subblock{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.day-subhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.day-subhead h3{font-size:.96rem}
+.wk-log-item{padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-bottom:8px}
+.wk-log-item:last-child{margin-bottom:0}
+.wk-log-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.wk-log-ex{margin:6px 0 0;font-size:.82rem;color:var(--mut);line-height:1.4}
+.recap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:12px}
+.recap-item{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.recap-item h3{font-size:.95rem;margin-bottom:6px;color:var(--blue)}
+.recap-item p{margin:0;font-size:.9rem;color:var(--ink);line-height:1.5}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}#toast.on{opacity:1}
+.view[hidden],#onboardingView[hidden]{display:none}
+h2{font-size:1.18rem;margin-bottom:10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header><div class="bar"><div class="logo">Fit<b>AI</b></div>
-<nav id="nav"><button data-v="today">Today</button><button data-v="meals">Meals</button><button data-v="train">Train</button><button data-v="coach">Coach</button><button data-v="data">My data</button></nav></div></header>
+<nav id="nav"><button data-v="today">Today</button><button data-v="meals">Meals</button><button data-v="train">Train</button><button data-v="history">History</button><button data-v="coach">Coach</button><button data-v="data">My data</button></nav>
+<div class="auth-box" id="authBox"></div>
+</div></header>
 <main>
+<section id="onboardingView" class="reg-shell" hidden>
+ <div class="card">
+  <div class="eyebrow">Welcome to FitAI</div>
+  <h1>Complete your profile to get started</h1>
+  <p class="section-intro">Tell us a bit about yourself so we can personalize your home interface, meal suggestions, training methods, and AI coach.</p>
+
+  <div class="reg-step">
+   <label class="reg-label" for="reg_name">1. What should we call you?</label>
+   <input id="reg_name" placeholder="Your first or display name" maxlength="60">
+  </div>
+
+  <div class="reg-step">
+   <span class="reg-label">2. Age group</span>
+   <div class="choice-grid" id="regAgeGroup">
+    <button type="button" class="choice-card" data-val="teen" aria-pressed="false"><b>Under 18</b><span class="mut">Balanced habits &amp; safe movement focus</span></button>
+    <button type="button" class="choice-card" data-val="adult" aria-pressed="false"><b>18 or older</b><span class="mut">Full training &amp; nutrition guidance</span></button>
+   </div>
+   <p class="mut" id="reg_age_note">We store only your age group, never your birthday.</p>
+  </div>
+
+  <div class="reg-step">
+   <span class="reg-label">3. Primary goal</span>
+   <div class="choice-grid" id="regGoalGroup">
+    <button type="button" class="choice-card" data-val="general_fitness" aria-pressed="true"><b>General fitness</b><span class="mut">Steady everyday energy &amp; routine</span></button>
+    <button type="button" class="choice-card" data-val="strength" aria-pressed="false"><b>Strength &amp; muscle</b><span class="mut">Progressive resistance &amp; protein focus</span></button>
+    <button type="button" class="choice-card" data-val="healthy_eating" aria-pressed="false"><b>Healthy eating</b><span class="mut">Balanced meals &amp; whole-food habits</span></button>
+    <button type="button" class="choice-card" data-val="endurance" aria-pressed="false"><b>Endurance &amp; cardio</b><span class="mut">Stamina intervals &amp; conditioning</span></button>
+    <button type="button" class="choice-card" data-val="mobility" aria-pressed="false"><b>Mobility &amp; flexibility</b><span class="mut">Posture, core stability &amp; recovery</span></button>
+   </div>
+  </div>
+
+  <div class="reg-step">
+   <span class="reg-label">4. Fitness level</span>
+   <div class="choice-grid" id="regLevelGroup">
+    <button type="button" class="choice-card" data-val="beginner" aria-pressed="true"><b>Beginner</b><span class="mut">New or getting back into a routine</span></button>
+    <button type="button" class="choice-card" data-val="intermediate" aria-pressed="false"><b>Intermediate</b><span class="mut">Moving consistently 2–4x per week</span></button>
+    <button type="button" class="choice-card" data-val="advanced" aria-pressed="false"><b>Advanced</b><span class="mut">Experienced with structured training</span></button>
+   </div>
+  </div>
+
+  <div class="reg-step">
+   <span class="reg-label">5. Equipment you have</span>
+   <div class="chips" id="regEquipChips"></div>
+   <input id="reg_equip_extra" placeholder="Any other equipment? (optional, e.g. bench, jump rope)" maxlength="60">
+  </div>
+
+  <div class="reg-step">
+   <span class="reg-label">6. Food &amp; dietary preference</span>
+   <div class="chips" id="regDietChips"></div>
+   <input id="reg_diet_extra" placeholder="Any extra notes? (optional, e.g. no peanuts, high fiber)" maxlength="50">
+  </div>
+
+  <div class="reg-actions">
+   <button class="btn ghost" id="regLogout" type="button">Log out</button>
+   <button class="btn" id="regSubmit" type="button">Complete registration &amp; start</button>
+  </div>
+ </div>
+</section>
+
 <section class="view" id="today">
+ <div class="card guest-card" id="guestWelcome">
+  <div>
+   <div class="eyebrow">Get your personal plan</div>
+   <h2>Sign in with Google to register your profile</h2>
+   <p class="mut" style="margin:4px 0 0">Set your age group, fitness level, equipment, and food preferences to unlock tailored workouts, meal suggestions, and your personalized AI coach.</p>
+   <p class="mut" id="authStatusMsg" hidden style="margin:8px 0 0;color:var(--fat);font-weight:600"></p>
+  </div>
+  <button class="btn btn-google" id="guestSignInBtn" type="button">
+   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1h-9.17v2.98h5.27c-.23 1.46-1.71 4.29-5.27 4.29-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.8 4.11 14.69 3.2 12.18 3.2 7.21 3.2 3.18 7.23 3.18 12.2s4.03 9 9 9c5.19 0 8.64-3.65 8.64-8.79 0-.59-.06-1.04-.14-1.31Z"/></svg>
+   <span>Sign in with Google</span>
+  </button>
+ </div>
+
  <div class="card hero">
   <div class="eyebrow">Your everyday fitness companion</div>
   <h1 id="heroTitle">Small steps. Stronger habits.</h1>
-  <p id="heroCopy">Build a routine that fits your day, your space, and your experience. Start with a short, manageable session at home.</p>
-  <div class="hero-actions"><button class="btn" id="heroWorkout">Plan a workout</button><button class="btn ghost" id="heroCoach">Ask your coach</button></div>
+  <p id="heroCopy">Build a routine that fits your day, your space, and your experience.</p>
+  <div class="hero-meta" id="heroMeta"></div>
+  <div class="hero-actions">
+   <button class="btn" id="heroWorkout" type="button">Start a workout</button>
+   <button class="btn ghost" id="heroMeal" type="button">Log a meal</button>
+   <button class="btn ghost" id="heroCoach" type="button">Ask your coach</button>
+  </div>
  </div>
- <div class="card" id="welcome" hidden><h2>Welcome! Let’s set up your coach</h2>
-  <p class="mut">Your answers shape the workouts and advice. We store an age group, not your birthday.</p>
-  <div class="row"><select id="w_age" aria-label="Age group"><option value="">Age group…</option><option value="teen">Under 18</option><option value="adult">18 or older</option></select>
-  <select id="w_goal" aria-label="Goal"><option value="general_fitness">General fitness</option><option value="strength">Strength</option><option value="healthy_eating">Healthy eating</option></select>
-  <select id="w_level" aria-label="Level"><option>beginner</option><option>intermediate</option><option>advanced</option></select>
-  <input id="w_equip" placeholder="Equipment (none, dumbbells)"><button class="btn" id="w_save">Start</button></div>
-  <p class="mut" id="w_note"></p></div>
+
+ <div class="card focus-card">
+  <div>
+   <div class="eyebrow">Daily focus</div>
+   <h3 id="focusTitle">Ready when you are</h3>
+   <p class="mut" id="focusCopy" style="margin:4px 0 0">Choose a short session or log a meal to track today’s momentum.</p>
+  </div>
+  <button class="btn ghost" id="focusAction" type="button">Plan a workout</button>
+ </div>
+
  <div class="grid">
   <div class="card"><div class="ringwrap"><canvas id="ring"></canvas><div class="center"><div class="big" id="kcal">0</div><div class="mut" id="ringsub">kcal today</div></div></div></div>
-  <div class="card"><h2>Today’s macros</h2><div class="macros" id="macros"></div><p class="mut">Tap a macro to hide it from the ring. Values are estimates from a nutrition table.</p></div>
+  <div class="card"><h2>Today’s macros</h2><div class="macros" id="macros"></div><p class="mut">Tap a macro to toggle it on the ring. Values are reference estimates.</p></div>
  </div>
  <div class="card"><h2>Last 7 days</h2><canvas id="week" height="120"></canvas></div>
  <div class="card"><h2>What today’s calories came from</h2><canvas id="items" height="110"></canvas><p class="mut" id="itemsEmpty"></p></div>
 </section>
 
 <section class="view" id="meals" hidden>
+ <div class="card">
+  <div class="eyebrow">Tailored to you</div>
+  <h2>Personalized meal suggestions</h2>
+  <p class="mut" id="mealSugSub">Balanced combinations matched to your goal and food preferences.</p>
+  <div class="sug-grid" id="mealSuggestions"></div>
+ </div>
+
  <div class="card meal-entry-card">
-  <div class="eyebrow">Meal diary</div><h2>Add food to a meal</h2>
-  <p class="mut">Choose the meal, search for a food, then select a familiar portion. You do not need to enter a gram amount.</p>
+  <div class="eyebrow">Search &amp; log</div><h2>Search foods &amp; add to a meal</h2>
+  <p class="mut">Filter by category or type any food name, choose a familiar portion, and log it in one click.</p>
+  <div class="chips" id="foodCategories" aria-label="Food categories"></div>
   <div class="meal-entry-grid">
    <label class="field">Meal
     <select id="mealType" aria-label="Meal type">
@@ -100,8 +279,11 @@ input,select,textarea{width:100%;padding:11px 13px;border-radius:10px;border:1px
     </select>
    </label>
    <label class="field">Food
-    <input id="foodSearch" list="foodOptions" autocomplete="off" placeholder="Start typing a food name…" aria-label="Search food catalogue">
-    <datalist id="foodOptions"></datalist>
+    <div class="meal-search-wrap">
+     <input id="foodSearch" list="foodOptions" autocomplete="off" placeholder="Search chicken, oats, lentils, salmon…" aria-label="Search food catalogue">
+     <datalist id="foodOptions"></datalist>
+     <div class="search-results" id="foodSearchResults" hidden></div>
+    </div>
    </label>
    <label class="field">Portion
     <select id="portionSelect" aria-label="Food portion"><option value="">Choose a food first</option></select>
@@ -112,227 +294,162 @@ input,select,textarea{width:100%;padding:11px 13px;border-radius:10px;border:1px
     </select>
    </label>
   </div>
-  <div class="meal-entry-actions"><button class="btn" id="addSelectedFood">Add to meal</button><span class="pill" id="foodHint" role="status">Choose a food to preview its estimated nutrition.</span></div>
-  <p class="mut">Quick add</p><div class="chips" id="quick"></div>
-  <p class="mut">Standard serving weights are shown as guides. A plate or bowl can vary, so those portions are estimates. Nutrition values are generic references, not personal targets; brands, recipes and cooking methods vary.</p>
+  <div class="meal-entry-actions"><button class="btn" id="addSelectedFood" type="button">Add to meal</button><span class="mut" id="foodHint" role="status">Search and pick any food above to preview calories and macros.</span></div>
+  <p class="mut">Quick add (matched to your preferences)</p><div class="chips" id="quick"></div>
+  <p class="mut">Standard serving weights are reference guides. Nutrition values are approximate estimates; brands, recipes, and cooking methods vary.</p>
  </div>
+
  <div class="card"><h2>Today’s meals</h2><div id="mealList"></div></div>
 </section>
 
 <section class="view" id="train" hidden>
- <div class="card"><h2>Your setup</h2><div class="row">
-  <select id="age" aria-label="Age group"><option value="">Age group…</option><option value="teen">Under 18</option><option value="adult">18 or older</option></select>
-  <select id="goal" aria-label="Goal"><option value="general_fitness">General fitness</option><option value="strength">Strength</option><option value="healthy_eating">Healthy eating</option></select>
-  <select id="level" aria-label="Level"><option>beginner</option><option>intermediate</option><option>advanced</option></select>
-  <input id="equip" placeholder="Equipment (none, dumbbells)"><input id="diet" placeholder="Food preferences">
-  <button class="btn" id="saveProfile">Save</button></div></div>
- <div class="card"><h2>Home workout</h2><p class="mut">Choose the time you have. Start small; consistency matters more than doing a long session.</p>
+ <div class="card">
+  <div class="eyebrow">Training setup</div><h2>Your profile &amp; equipment</h2>
+  <div class="row" style="margin-bottom:10px">
+   <label class="field">Name<input id="prof_name" placeholder="Your name" maxlength="60"></label>
+   <label class="field">Age group<select id="age" aria-label="Age group"><option value="">Age group…</option><option value="teen">Under 18</option><option value="adult">18 or older</option></select></label>
+   <label class="field">Goal<select id="goal" aria-label="Goal"><option value="general_fitness">General fitness</option><option value="strength">Strength &amp; muscle</option><option value="healthy_eating">Healthy eating</option><option value="endurance">Endurance &amp; cardio</option><option value="mobility">Mobility &amp; flexibility</option></select></label>
+   <label class="field">Fitness level<select id="level" aria-label="Level"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
+  </div>
+  <div class="field" style="margin-bottom:8px">Equipment available<div class="chips" id="profEquipChips"></div><input id="equip" placeholder="Or type equipment (e.g. dumbbells, resistance bands)" maxlength="120"></div>
+  <div class="field" style="margin-bottom:12px">Food preferences<div class="chips" id="profDietChips"></div><input id="diet" placeholder="Or type preference (e.g. high-protein, vegetarian)" maxlength="80"></div>
+  <button class="btn" id="saveProfile" type="button">Save profile</button>
+ </div>
+
+ <div class="card">
+  <div class="eyebrow">Workout builder</div><h2>Choose your training method &amp; duration</h2>
+  <p class="mut">Pick a training style matched to your goal and equipment, then choose how much time you have.</p>
+  <div class="method-grid" id="methodChips"></div>
   <div class="chips" id="mins"><button class="chip" data-m="5">5 min</button><button class="chip" data-m="10" aria-pressed="true">10 min</button><button class="chip" data-m="15">15 min</button><button class="chip" data-m="20">20 min</button><button class="chip" data-m="30">30 min</button><button class="chip" data-m="40">40 min</button></div>
-  <button class="btn" id="makePlan">Make my plan</button>
+  <button class="btn" id="makePlan" type="button">Make my plan</button>
   <div id="planBox" hidden><div class="prog"><div id="pbar"></div></div><div id="plan"></div>
   <div class="card" id="guideCard" hidden><div class="eyebrow" id="guideStep">GUIDED WORKOUT</div><h3 id="guideName">Exercise</h3><p id="guideInstructions" class="section-intro"></p><p class="mut" id="guideSets"></p>
-   <div class="row"><button class="btn ghost" id="guidePrev">Previous</button><button class="btn" id="guideNext">Next exercise</button></div></div>
-  <div class="row"><button class="btn ghost" id="startGuide">Start guided workout</button><button class="btn ghost" id="rest">Rest 30 s</button><button class="btn" id="finish" disabled>Finish workout</button></div><p class="mut" id="planNote"></p></div></div>
+   <div class="guide-timer"><span class="guide-clock" id="guideTimerDisplay">0:30</span><button class="btn btn-sm" id="guideTimerToggle" type="button">Start timer</button><button class="btn ghost btn-sm" id="guideTimerReset" type="button">Reset</button></div>
+   <div class="row"><button class="btn ghost" id="guidePrev" type="button">Previous</button><button class="btn" id="guideNext" type="button">Next exercise</button></div></div>
+  <div class="row"><button class="btn ghost" id="startGuide" type="button">Start guided workout</button><button class="btn ghost" id="rest" type="button">Rest 30 s</button><button class="btn" id="finish" type="button" disabled>Finish workout</button></div><p class="mut" id="planNote"></p></div>
+ </div>
  <p class="mut">This week: <b id="wk">0</b> workouts finished</p>
 </section>
 
+<section class="view" id="history" hidden>
+ <div class="card hist-head">
+  <div>
+   <div class="eyebrow">Monthly history &amp; calendar</div>
+   <h1 id="historyHeading" style="font-size:clamp(1.4rem,3vw,1.9rem)">Monthly Activity Calendar</h1>
+   <p class="mut" id="historySub" style="margin:6px 0 0">Track every workout, meal, protein total, calories eaten, and estimated calories burned day by day.</p>
+  </div>
+  <div class="hist-nav">
+   <button class="btn ghost btn-sm" id="histPrev" type="button" aria-label="Previous month">&lsaquo; Prev</button>
+   <span class="hist-month-label" id="histMonthLabel">Month</span>
+   <button class="btn ghost btn-sm" id="histNext" type="button" aria-label="Next month">Next &rsaquo;</button>
+   <button class="btn ghost btn-sm" id="histToday" type="button">Today</button>
+  </div>
+ </div>
+
+ <div class="hist-kpis">
+  <div class="kpi-card">
+   <div class="kpi-label">Consistency score</div>
+   <div class="kpi-val" id="histConsistency">0%</div>
+   <div class="kpi-sub" id="histConsistencySub">0 active days this month</div>
+  </div>
+  <div class="kpi-card">
+   <div class="kpi-label">Workouts completed</div>
+   <div class="kpi-val" id="histWorkouts">0</div>
+   <div class="kpi-sub" id="histMinutesSub">0 active min</div>
+  </div>
+  <div class="kpi-card">
+   <div class="kpi-label">Avg daily protein</div>
+   <div class="kpi-val" id="histProtein">0 g</div>
+   <div class="kpi-sub" id="histProteinSub">across 0 logged days</div>
+  </div>
+  <div class="kpi-card">
+   <div class="kpi-label">Est. calories burned</div>
+   <div class="kpi-val" id="histBurned">0 kcal</div>
+   <div class="kpi-sub" id="histEatenSub">0 kcal logged eaten</div>
+  </div>
+ </div>
+
+ <div class="hist-layout">
+  <div class="card">
+   <div class="day-subhead">
+    <h2>Training &amp; meal calendar</h2>
+    <div class="cal-legend">
+     <span><i class="leg-dot leg-wk"></i>Workout</span>
+     <span><i class="leg-dot leg-meal"></i>Meals</span>
+     <span><i class="leg-dot leg-sel"></i>Selected</span>
+    </div>
+   </div>
+   <div class="cal-weekdays" aria-hidden="true">
+    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+   </div>
+   <div class="cal-grid" id="histCalendar" role="grid" aria-label="Monthly activity calendar"></div>
+  </div>
+
+  <div class="card day-panel" id="histDayPanel">
+   <div class="eyebrow">Daily breakdown</div>
+   <h2 id="histDayTitle">Select a day</h2>
+   <p class="mut" id="histDaySub" style="margin:-4px 0 0">Click any date on the calendar to inspect meals, protein, and workouts.</p>
+   <div class="day-stats">
+    <div class="day-stat"><span>Calories eaten</span><strong id="dayKcalIn">0 kcal</strong></div>
+    <div class="day-stat"><span>Protein intake</span><strong id="dayProtein">0 g</strong></div>
+    <div class="day-stat"><span>Est. calories burned</span><strong id="dayKcalOut">0 kcal</strong></div>
+    <div class="day-stat"><span id="dayBalanceLabel">Carbs / Fat</span><strong id="dayMacroSplit">0g / 0g</strong></div>
+   </div>
+   <p class="mut" id="dayGuidanceNote" style="margin:0;font-size:.86rem"></p>
+
+   <div class="day-subblock">
+    <div class="day-subhead">
+     <h3>Exercises &amp; workouts</h3>
+     <button class="btn ghost btn-xs" id="histAddWorkoutBtn" type="button">+ Workout</button>
+    </div>
+    <div id="histDayWorkouts"></div>
+   </div>
+
+   <div class="day-subblock">
+    <div class="day-subhead">
+     <h3>Meals logged</h3>
+     <button class="btn ghost btn-xs" id="histAddMealBtn" type="button">+ Meal</button>
+    </div>
+    <div id="histDayMeals"></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="card">
+  <div class="hist-head">
+   <div>
+    <div class="eyebrow">End-of-month review &amp; guidance</div>
+    <h2 id="histRecapTitle">Monthly Progress &amp; Personalized Guidance</h2>
+   </div>
+   <button class="btn ghost btn-sm" id="histAskCoachBtn" type="button">Ask coach about this month</button>
+  </div>
+  <div class="recap-grid" id="histMonthRecap"></div>
+ </div>
+</section>
+
 <section class="view" id="coach" hidden>
- <div class="card"><h2>Ask the coach</h2><div class="chat" id="chat"><div class="bub ai">Hi! Ask me about your meals, workouts, or healthy habits. I give general guidance, not medical advice.</div></div>
+ <div class="card">
+  <div class="eyebrow">Personalized AI coach</div><h2>Ask your coach</h2>
+  <p class="coach-ctx" id="coachContextLine"></p>
+  <div class="chat" id="chat"><div class="bub ai" id="coachIntro">Hi! Ask me about your meals, workouts, or healthy habits. I give general guidance, not medical advice.</div></div>
   <div class="chips" id="prompts"></div>
-  <div class="row"><input id="q" placeholder="Type a question" aria-label="Question"><button class="btn" id="ask">Ask</button></div>
-  <p><span class="pill" id="use"></span></p></div>
+  <div class="row"><input id="q" placeholder="Ask about your workouts, equipment, or meals…" aria-label="Question"><button class="btn" id="ask" type="button">Ask</button></div>
+  <p class="mut" id="use" style="margin:10px 0 0"></p>
+ </div>
 </section>
 
 <section class="view" id="data" hidden>
  <div class="card"><div class="eyebrow">Your information</div><h2>Export your FitAI data</h2>
  <p id="ret" class="mut"></p>
- <p class="mut">Create a polished PDF report for reading or sharing, or keep a complete JSON backup for your records.</p>
- <div class="row"><button class="btn" id="pdf">Download formatted PDF</button><button class="btn ghost" id="exp">Download JSON backup</button></div>
+ <p class="mut">Download a formatted PDF summary for reading or sharing, or export a complete JSON backup of your records.</p>
+ <div class="row"><button class="btn" id="pdf" type="button">Download formatted PDF</button><button class="btn ghost" id="exp" type="button">Download JSON backup</button></div>
  </div>
- <div class="card"><h2>Privacy controls</h2><p class="mut">Deleting your data removes the profile, meal entries, workout history and usage records associated with this browser ID. This cannot be undone.</p>
- <button class="btn ghost" id="del">Delete all my data</button></div>
+ <div class="card">
+  <div class="eyebrow">Account &amp; session</div><h2>Session controls</h2>
+  <p class="mut" id="accountSummary"></p>
+  <button class="btn ghost" id="accountActionBtn" type="button">Log out</button>
+ </div>
 </section>
 </main><div id="toast" role="status"></div>
-
-<script>
-const uid=localStorage.uid||(localStorage.uid=crypto.randomUUID());
-const $=s=>document.querySelector(s), css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-async function api(p,m="GET",b){const r=await fetch("/api/"+p,{method:m,headers:{"X-User-Id":uid,"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined});
- let j={};try{j=await r.json()}catch(e){j={detail:"The server returned an unexpected response. Please try again."}}
- if(!r.ok)throw new Error(j.detail||"Something went wrong");return j}
-let tt;function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2600)}
-function show(v){document.querySelectorAll(".view").forEach(e=>e.hidden=e.id!==v);
- document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v));history.replaceState(null,"","#"+v);if(v==="today")load()}
-$("#nav").onclick=e=>e.target.dataset.v&&show(e.target.dataset.v);
-
-const MAC=[["protein","Protein",()=>css("--pro")],["carbs","Carbs",()=>css("--carb")],["fat","Fat",()=>css("--fat")]];
-let ring,week,items,hidden=new Set(),last;
-function drawRing(){const t=last.totals,keys=MAC.filter(m=>!hidden.has(m[0]));const sum=keys.reduce((a,m)=>a+t[m[0]],0);
- ring&&ring.destroy();Chart.defaults.color=css("--mut");
- ring=new Chart($("#ring"),{type:"doughnut",data:{labels:keys.map(m=>m[1]),datasets:[{data:sum?keys.map(m=>t[m[0]]):[1],backgroundColor:sum?keys.map(m=>m[2]()):[css("--line")],borderWidth:0}]},
-  options:{cutout:"72%",animation:{duration:500},plugins:{legend:{display:false},tooltip:{enabled:!!sum,callbacks:{label:c=>` ${c.label}: ${c.parsed} g`}}}}})}
-function drawWeek(){const d=last.week,map=Object.fromEntries(d.map(x=>[x.day,x.kcal])),days=[];
- for(let i=6;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);days.push(x.toISOString().slice(0,10))}
- week&&week.destroy();
- week=new Chart($("#week"),{type:"bar",data:{labels:days.map(x=>new Date(x+"T12:00").toLocaleDateString(undefined,{weekday:"short"})),
-  datasets:[{data:days.map(x=>map[x]||0),borderRadius:8,backgroundColor:days.map((x,i)=>i===6?css("--blue"):css("--line"))}]},
-  options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.parsed.y} kcal`}}},scales:{y:{beginAtZero:true,grid:{color:css("--line")}},x:{grid:{display:false}}}}})}
-function drawItems(){const m=last.meals;items&&items.destroy();$("#itemsEmpty").textContent=m.length?"":"Nothing logged yet. Add a meal in the Meals tab.";
- items=new Chart($("#items"),{type:"bar",data:{labels:m.map(x=>x.name),datasets:[{data:m.map(x=>Math.round(x.kcal)),borderRadius:6,backgroundColor:css("--carb")}]},
-  options:{indexAxis:"y",plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.parsed.x} kcal`}}},scales:{x:{beginAtZero:true,grid:{color:css("--line")}},y:{grid:{display:false}}}}})}
-async function load(){last=await api("dashboard");const t=last.totals;$("#kcal").textContent=t.kcal;$("#wk").textContent=last.workouts_this_week;
- const box=$("#macros");box.innerHTML="";MAC.forEach(([k,n,c])=>{const b=el("button","macro"+(hidden.has(k)?" off":""));b.append(el("i"));b.firstChild.style.background=c();b.append(el("span",null,n),el("strong",null,t[k]+" g"));
-  b.onclick=()=>{hidden.has(k)?hidden.delete(k):hidden.add(k);load()};box.append(b)});
- drawRing();drawWeek();drawItems();
- const L=$("#mealList");L.innerHTML="";
- if(last.meals.length){
-  ["Breakfast","Lunch","Dinner","Snack"].forEach(type=>{
-   const group=last.meals.filter(m=>(m.meal_type||"Snack")===type);
-   if(!group.length)return;
-   L.append(el("h3","meal-group-title",type));
-   group.forEach(m=>{
-    const r=el("div","meal"),left=el("div","meal-copy");
-    left.append(el("b",null,m.name));
-    left.append(el("div","mut",(m.portion||"Standard serving")+" · about "+Math.round(m.grams)+" g"));
-    r.append(left,el("b",null,Math.round(m.kcal)+" kcal est."));
-    L.append(r);
-   });
-  });
- }else{L.append(el("p","mut","No meals logged yet. Select a food above to build your first meal."))}
- const u=await api("usage");$("#use").textContent=`AI questions today: ${u.used} of ${u.limit}`;$("#ret").textContent=`Data older than ${u.retention_days} days is deleted automatically. It is tied to an anonymous ID in this browser.`}
-
-let foodCatalog=[];
-function selectedFood(){
- const value=$("#foodSearch").value.trim().toLocaleLowerCase();
- return foodCatalog.find(f=>f.name.toLocaleLowerCase()===value||f.id===value);
-}
-function updatePortionOptions(food){
- const select=$("#portionSelect");select.innerHTML="";
- if(!food){const o=el("option",null,"Choose a food first");o.value="";select.append(o);return}
- food.portions.forEach(portion=>{
-  const option=el("option",null,portion.label);option.value=portion.id;select.append(option);
- });
- select.value="standard";
-}
-function updateFoodHint(){
- const food=selectedFood(),portionId=$("#portionSelect").value,servings=Number($("#servingsSelect").value);
- if(!food){$("#foodHint").textContent="Choose an exact food from the suggestions to preview an estimate.";return}
- const portion=food.portions.find(p=>p.id===portionId);
- if(!portion){$("#foodHint").textContent=food.category+" - select a portion size.";return}
- const estimate=food.kcal_per_100g*portion.grams*servings/100;
- $("#foodHint").textContent=food.category+" · "+Math.round(estimate)+" kcal estimate for "+servings+" x "+portion.label+".";
-}
-function onFoodSearch(){
- const food=selectedFood();
- updatePortionOptions(food);
- updateFoodHint();
-}
-async function addCatalogFood(food,portionId="standard",servings=1){
- try{
-  const response=await api("food/item","POST",{
-   food_id:food.id,portion_id:portionId,servings:Number(servings),
-   meal_type:$("#mealType").value
-  });
-  const item=response.logged[0];
-  toast("Added to "+item.meal_type+": "+item.name+" · "+Math.round(item.kcal)+" kcal estimate");
-  await load();
- }catch(e){toast(e.message)}
-}
-async function initFoodCatalog(){
- try{
-  const response=await api("foods");foodCatalog=response.foods||[];
-  const dl=$("#foodOptions");dl.innerHTML="";
-  foodCatalog.forEach(food=>{
-   const option=el("option");option.value=food.name;option.label=food.category;dl.append(option);
-  });
-  foodCatalog.filter(food=>food.quick).forEach(food=>{
-   const button=el("button","chip","+ "+food.name);
-   button.onclick=()=>addCatalogFood(food,"standard",1);
-   $("#quick").append(button);
-  });
-  if(foodCatalog.length)$("#foodHint").textContent="Search the catalogue, then select a suggested food.";
- }catch(e){$("#foodHint").textContent="The food catalogue could not be loaded. Please refresh and try again.";toast(e.message)}
-}
-$("#foodSearch").oninput=onFoodSearch;
-$("#portionSelect").onchange=updateFoodHint;
-$("#servingsSelect").onchange=updateFoodHint;
-$("#addSelectedFood").onclick=()=>{
- const food=selectedFood();
- if(!food){toast("Choose an exact food from the suggestions.");return}
- addCatalogFood(food,$("#portionSelect").value,$("#servingsSelect").value);
-};
-initFoodCatalog();
-async function saveProf(age,goal,level,equip,diet){if(!age){toast("Choose your age group first");return false}
- try{await api("profile","POST",{age_group:age,goal,level,equipment:equip,diet});return true}catch(e){toast(e.message);return false}}
-async function initProfile(){try{const p=await api("profile");$("#welcome").hidden=!!p.age_group;
- if(p.age_group){$("#age").value=p.age_group;$("#goal").value=p.goal;$("#level").value=p.level;$("#equip").value=p.equipment||"";$("#diet").value=p.diet||"";
-  const goalNames={general_fitness:"build a steady fitness habit",strength:"build strength at your own pace",healthy_eating:"build balanced everyday food habits"};
-  $("#heroTitle").textContent=p.level==="beginner"?"Your first step counts.": "Keep building your routine.";
-  $("#heroCopy").textContent="Let's "+(goalNames[p.goal]||"build healthier habits")+" with home sessions shaped around your experience and available equipment.";
- }else{$("#heroTitle").textContent="Small steps. Stronger habits."}
- }catch(e){$("#heroTitle").textContent="Small steps. Stronger habits."}}
-$("#saveProfile").onclick=async()=>{if(await saveProf($("#age").value,$("#goal").value,$("#level").value,$("#equip").value,$("#diet").value))toast("Saved")};
-$("#w_save").onclick=async()=>{if(await saveProf($("#w_age").value,$("#w_goal").value,$("#w_level").value,$("#w_equip").value,"")){toast("You’re all set");initProfile()}};
-$("#w_age").onchange=()=>$("#w_note").textContent=$("#w_age").value==="teen"?"Under 18: the coach focuses on balanced meals and general activity, and won’t give weight-loss advice.":"";
-let mins=10;$("#mins").onclick=e=>{if(!e.target.dataset.m)return;mins=+e.target.dataset.m;document.querySelectorAll("#mins .chip").forEach(c=>c.setAttribute("aria-pressed",c===e.target))};
-$("#heroWorkout").onclick=()=>show("train");$("#heroCoach").onclick=()=>show("coach");
-let currentPlan=[],guideIndex=0;
-function upd(){const all=[...document.querySelectorAll("#plan input")],n=all.filter(i=>i.checked).length;$("#pbar").style.width=(all.length?n/all.length*100:0)+"%";$("#finish").disabled=!all.length||n<all.length}
-function showGuide(i){if(!currentPlan.length)return;guideIndex=Math.max(0,Math.min(i,currentPlan.length-1));const x=currentPlan[guideIndex];
- $("#guideCard").hidden=false;$("#guideStep").textContent=(x.block||"EXERCISE").toUpperCase()+" · "+(guideIndex+1)+" OF "+currentPlan.length;
- $("#guideName").textContent=x.name;$("#guideInstructions").textContent=x.instructions||"Move slowly and stay within a comfortable range.";
- $("#guideSets").textContent=x.sets;$("#guidePrev").disabled=guideIndex===0;$("#guideNext").textContent=guideIndex===currentPlan.length-1?"Back to workout":"Next exercise";
- [...document.querySelectorAll("#plan .ex")].forEach((e,j)=>e.style.borderColor=j===guideIndex?css("--blue"):css("--line"));
-}
-$("#startGuide").onclick=()=>showGuide(0);
-$("#guidePrev").onclick=()=>showGuide(guideIndex-1);
-$("#guideNext").onclick=()=>{if(guideIndex<currentPlan.length-1)showGuide(guideIndex+1);else $("#guideCard").hidden=true};
-$("#makePlan").onclick=async()=>{const button=$("#makePlan");button.disabled=true;button.textContent="Building your plan…";
- try{
-  const r=await api("workout?minutes="+mins);currentPlan=r.exercises;const P=$("#plan");P.innerHTML="";
-  let activeBlock="";
-  r.exercises.forEach(x=>{
-   if(x.block!==activeBlock){P.append(el("h3","plan-phase",x.block));activeBlock=x.block}
-   const l=el("label","ex"),c=el("input");c.type="checkbox";c.onchange=()=>{l.classList.toggle("done",c.checked);upd()};
-   const d=el("div","ex-copy");
-   d.append(el("b",null,x.name),el("div","mut",x.sets),el("div","mut",x.instructions));
-   l.append(c,d);P.append(l);
-  });
-  $("#guideCard").hidden=true;
-  $("#planNote").textContent=r.note;
-  $("#planBox").hidden=false;upd();
- }catch(e){toast(e.message)}finally{button.disabled=false;button.textContent="Make my plan"}};
-let rt;$("#rest").onclick=()=>{clearInterval(rt);let s=30;const b=$("#rest");b.textContent=`Rest ${s} s`;rt=setInterval(()=>{s--;b.textContent=s>0?`Rest ${s} s`:"Rest 30 s";if(s<=0){clearInterval(rt);toast("Rest over. Next set!")}},1000)};
-$("#finish").onclick=async()=>{const b=$("#finish");b.disabled=true;try{await api("workout/done","POST");toast("Workout saved. Nice work!");$("#planBox").hidden=true;$("#guideCard").hidden=true;await load()}catch(e){toast(e.message);upd()}};
-
-function say(t,c){const b=el("div","bub "+c,t);$("#chat").append(b);b.scrollIntoView({block:"end"});return b}
-let lastQuestion="";
-async function ask(q){q=q.trim();if(!q||$("#ask").disabled)return;lastQuestion=q;say(q,"me");$("#q").value="";const w=say("Thinking…","ai");const button=$("#ask");button.disabled=true;button.textContent="Thinking…";
- try{w.textContent=(await api("coach","POST",{question:q})).answer;load()}
- catch(e){w.textContent=e.message+" ";const retry=el("button","chip","Try again");retry.type="button";retry.onclick=()=>{retry.remove();w.remove();ask(lastQuestion)};w.append(retry)}
- finally{button.disabled=false;button.textContent="Ask"}}
-$("#ask").onclick=()=>ask($("#q").value);$("#q").onkeydown=e=>e.key==="Enter"&&$("#ask").click();
-["What should I eat after a workout?","Give me a 5-minute stretch routine","How can I include a variety of everyday foods?"].forEach(t=>{const b=el("button","chip",t);b.onclick=()=>ask(t);$("#prompts").append(b)});
-
-$("#exp").onclick=async()=>{const button=$("#exp");button.disabled=true;
- try{
-  const blob=new Blob([JSON.stringify(await api("export"),null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download="fitai-data.json";a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);toast("JSON backup downloaded");
- }catch(e){toast(e.message)}finally{button.disabled=false}
-};
-$("#pdf").onclick=async()=>{
- const button=$("#pdf");button.disabled=true;button.textContent="Preparing PDF…";
- try{
-  const response=await fetch("/api/export/pdf",{headers:{"X-User-Id":uid}});
-  if(!response.ok){let data={};try{data=await response.json()}catch(e){}throw new Error(data.detail||"Could not create the PDF report")}
-  const blob=await response.blob(),url=URL.createObjectURL(blob),a=el("a");
-  a.href=url;a.download="fitai-report.pdf";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  toast("Formatted PDF report downloaded");
- }catch(e){toast(e.message)}finally{button.disabled=false;button.textContent="Download formatted PDF"}
-};
-$("#del").onclick=async()=>{if(confirm("Delete all your FitAI data? This cannot be undone.")){try{await api("data","DELETE");toast("All your data was deleted");await load()}catch(e){toast(e.message)}}};
-matchMedia("(prefers-color-scheme:dark)").onchange=()=>location.reload();
-initProfile();show(location.hash.slice(1)||"today");
-</script></body></html>
+<script type="module" src="/static/client.js"></script>
+</body></html>

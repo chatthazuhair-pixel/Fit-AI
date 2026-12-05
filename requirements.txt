@@ -1,4 +1,0 @@
-fastapi
-uvicorn
-httpx
-reportlab>=4.2,<5
