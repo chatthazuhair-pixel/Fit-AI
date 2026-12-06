@@ -1,32 +1,48 @@
 # FitAI
 
-A practical fitness companion for beginners who want to build a consistent at-home routine with workouts that fit their time, experience, and available equipment.
+A practical, teen-safe fitness and nutrition companion built with Node.js, Express, TypeScript, Firebase Authentication, Cloud Firestore, and the Gemini API.
 
-**Try FitAI:** https://fit-jgqg52cra-chatthazuhair-4141.vercel.app
+**Live application:** https://fit-ai-strong.vercel.app
 
 ## What you can do
-- Create a simple profile to personalize general fitness guidance.
-- Choose a short or longer at-home workout.
-- Follow a guided exercise sequence and track completed sessions.
-- Build meal entries by meal type (Breakfast, Lunch, Dinner or Snack).
-- Search an international food catalogue and choose standard servings, bowls or plate portions without entering gram quantities.
-- View estimated nutrition for the selected portion; the app stores the underlying reference weight for calculation.
-- Follow timed workout sessions with warm-up, movement intervals, built-in recovery and cool-down.
-- Download a formatted PDF report or a JSON data backup, and delete the data associated with your browser ID.
-- Ask the AI coach for general fitness and healthy-habit guidance.
+- **Google Sign-In & Onboarding:** Sign in with Google to save your display name, age group (`teen` or `adult`), fitness goal, experience level, available equipment, and dietary preference in Cloud Firestore—or try FitAI immediately in guest mode.
+- **Personalized Workouts & Guided Timer:** Choose from five training methods (Timed Circuit, Strength & Resistance, HIIT Conditioning, Mobility & Core, EMOM Rhythm) and durations from 5 to 40 minutes. Follow the step-by-step guided workout timer across warm-up, all planned main rounds with recovery intervals, and cool-down.
+- **Food Catalogue & Meal Logging:** Search 80+ everyday foods across categories, pick familiar household portions (bowls, plates, cups, or standard servings), log meals by meal slot (`Breakfast`, `Lunch`, `Dinner`, `Snack`), and browse goal/diet-tailored meal suggestions.
+- **Monthly History Calendar:** Review daily calories eaten, protein intake, workouts completed, estimated calories burned, consistency score, and end-of-month coaching recaps.
+- **AI Coach:** Ask the Gemini-powered FitAI Coach questions tailored to your profile, recent workouts, and today’s logged meals (with age-appropriate guardrails for users under 18).
+- **Exports:** Download a formatted PDF report or a complete JSON backup of your records.
 
-## Food catalogue
-- Search 80+ internationally familiar foods across grains, protein, fish, dairy alternatives, fruit, vegetables, legumes, nuts, seeds, and oils.
-- Choose a standard serving, half/double serving, bowl or plate guide. The standard weight in grams is shown as an estimate; users do not need to enter grams manually.
-- Meal entries can be grouped into Breakfast, Lunch, Dinner and Snack.
-- The backend calculates nutrition from the exact catalogue item and its reference weight. Plate and bowl sizes are guides, not universal measurements.
-- Generic nutrition values are approximate reference estimates informed by USDA FoodData Central; this is not a live USDA database connection. Each label identifies the preparation state. Brands, recipes, cooking methods and portions can change actual values.
-- USDA FoodData Central: https://fdc.nal.usda.gov/
+## Architecture & Tech Stack
+- **Backend:** Express 5 (`server.ts`) serving `/api/*` routes, PDF generation (`pdfkit`), food catalogue resolution, workout generation, and the server-side Gemini proxy (`@google/genai`).
+- **Frontend:** TypeScript (`src/client/app.ts`, `src/client/firebase.ts`) bundled with `esbuild` to `static/client.js`, paired with `static/index.html` and Chart.js.
+- **Persistence & Auth:** Firebase Authentication (Google Sign-In) and Cloud Firestore (`users/{userId}/profile`, `users/{userId}/meals`, `users/{userId}/workouts`) protected by `firestore.rules`. Guest sessions use an ephemeral in-memory server store.
 
-## Important notes
-- FitAI provides general information, not medical advice or a substitute for a qualified professional.
-- Nutrition values and portion estimates are approximate; homemade recipes and brands vary.
-- Workout plans use time-based movement blocks, warm-up, recovery and cool-down. They are general activity guidance rather than coaching prescriptions or performance targets.
-- If you are under 18, the coach avoids weight-loss targets and restrictive eating advice.
-- FitAI currently uses an anonymous browser ID, not verified account authentication. Clearing browser storage may make that ID inaccessible; do not store sensitive information.
-- The public version's data persistence depends on its hosting configuration. Do not use it to store sensitive information.
+## Local Development & Verification
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Optional environment variables (for server-side AI Coach):
+   - `GEMINI_API_KEY` — Google Gemini Developer API key (server-side only; never expose in frontend code or `firebase-applet-config.json`)
+   - `GEMINI_MODEL` — defaults to `gemini-2.5-flash`
+   - `USER_DAILY_LIMIT` — per-user daily AI request cap (default `10`)
+   - `GLOBAL_DAILY_LIMIT` — daily global AI request cap (default `200`)
+   - `RETENTION_DAYS` — guest session retention window in days (default `60`)
+3. Run checks and start locally on port `3000`:
+   ```bash
+   npm run lint
+   npm run build
+   npm test
+   npx eslint firestore.rules
+   npm run dev
+   ```
+
+## Deployment Notes (Vercel & Firebase)
+- Vercel deploys `server.ts` via `vercel.json` (`framework: "express"`). Configure `GEMINI_API_KEY` in Vercel Project Settings -> Environment Variables (never commit `.env` or private keys).
+- Add your production domain (`fit-ai-strong.vercel.app`) to **Firebase Console -> Authentication -> Settings -> Authorized domains**.
+- Keep your Firebase Web API key in `firebase-applet-config.json` restricted in Google Cloud Console to required Firebase client APIs and authorized HTTP referrers.
+
+## Food Catalogue & Safety Disclaimers
+- Generic nutrition values are approximate reference estimates informed by [USDA FoodData Central](https://fdc.nal.usda.gov/); this is not a live USDA database connection. Brands, recipes, cooking methods, and portion sizes affect actual nutrition.
+- Workout calorie-burn numbers use standard MET formulas and reference weights as rough estimates—not medical or clinical measurements.
+- FitAI provides general wellness information, not medical advice or a substitute for a qualified professional. For users under 18, FitAI omits weight-loss targets and restrictive eating advice.

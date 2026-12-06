@@ -4,11 +4,17 @@ import type { FoodRecord, ProfileRecord, WorkoutDaySummary } from "./store.js";
 function cleanText(value: string | undefined | null): string {
   return String(value ?? "")
     .replace(/½/g, "1/2")
-    .replace(/–/g, "-")
-    .replace(/—/g, "-")
+    .replace(/¼/g, "1/4")
+    .replace(/¾/g, "3/4")
+    .replace(/[–—]/g, "-")
     .replace(/×/g, "x")
     .replace(/·/g, "-")
-    .replace(/’/g, "'");
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/…/g, "...")
+    .replace(/[^\x20-\x7E]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export async function generatePdfReport(params: {
@@ -107,6 +113,7 @@ export async function generatePdfReport(params: {
 
     if (profile) {
       const profileRows: [string, string][] = [
+        ...(profile.displayName ? ([["Name", cleanText(profile.displayName)]] as [string, string][]) : []),
         ["Age group", cleanText(profile.age_group || "Not specified")],
         ["Goal", cleanText(profile.goal || "Not specified")],
         ["Experience", cleanText(profile.level || "Not specified")],

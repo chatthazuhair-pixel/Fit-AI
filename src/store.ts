@@ -1,5 +1,6 @@
 export interface ProfileRecord {
   uid: string;
+  displayName?: string;
   age_group: "teen" | "adult";
   goal: string;
   level: string;

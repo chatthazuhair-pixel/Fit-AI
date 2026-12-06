@@ -21,6 +21,13 @@ import {
   normalizeLevel,
   normalizeMethod,
 } from "../workoutMetrics.js";
+import {
+  buildGuidedSteps,
+  formatMinutesSeconds,
+  guidedTotalSeconds,
+  type GuidedStep,
+  type WorkoutExercisePlan,
+} from "../workoutGuide.js";
 
 interface PortionOption {
   id: string;
@@ -61,16 +68,7 @@ interface DashboardPayload {
   workouts_this_week: number;
 }
 
-interface WorkoutExercise {
-  name: string;
-  block: string;
-  sets: string;
-  duration_seconds: number;
-  rest_seconds: number;
-  rounds: number;
-  total_seconds: number;
-  instructions: string;
-}
+type WorkoutExercise = WorkoutExercisePlan;
 
 interface MealSuggestion {
   meal_type: CloudMeal["meal_type"];
@@ -189,28 +187,41 @@ function activeActorUid(): string {
 async function api<T = unknown>(
   path: string,
   method = "GET",
-  body?: unknown
+  body?: unknown,
+  timeoutMs = 20000
 ): Promise<T> {
-  const r = await fetch("/api/" + path, {
-    method,
-    headers: {
-      "X-User-Id": activeActorUid(),
-      "Content-Type": "application/json",
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  let j: Record<string, unknown> = {};
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
-    j = (await r.json()) as Record<string, unknown>;
-  } catch {
-    j = {
-      detail: "The server returned an unexpected response. Please try again.",
-    };
+    const r = await fetch("/api/" + path, {
+      method,
+      headers: {
+        "X-User-Id": activeActorUid(),
+        "Content-Type": "application/json",
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+    let j: Record<string, unknown> = {};
+    try {
+      j = (await r.json()) as Record<string, unknown>;
+    } catch {
+      j = {
+        detail: "The server returned an unexpected response. Please try again.",
+      };
+    }
+    if (!r.ok) {
+      throw new Error(String(j.detail || "Something went wrong"));
+    }
+    return j as T;
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new Error("Request timed out. Please check your connection and try again.");
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timer);
   }
-  if (!r.ok) {
-    throw new Error(String(j.detail || "Something went wrong"));
-  }
-  return j as T;
 }
 
 let toastTimer: number | undefined;
@@ -1611,6 +1622,7 @@ const heroMealBtn = document.getElementById("heroMeal");
 if (heroMealBtn) heroMealBtn.onclick = () => show("meals");
 
 let currentPlan: WorkoutExercise[] = [];
+let currentGuidedSteps: GuidedStep[] = [];
 let currentPlanLevel: CloudProfile["level"] = "beginner";
 let currentPlanMethod: TrainingMethod = "circuit";
 let guideIndex = 0;
@@ -1629,9 +1641,7 @@ function stopStepTimer(): void {
 function renderStepTimerDisplay(): void {
   const disp = document.getElementById("guideTimerDisplay");
   if (!disp) return;
-  const m = Math.floor(stepRemaining / 60);
-  const s = stepRemaining % 60;
-  disp.textContent = `${m}:${String(s).padStart(2, "0")}`;
+  disp.textContent = formatMinutesSeconds(stepRemaining);
 }
 
 function updProgress(): void {
@@ -1641,31 +1651,43 @@ function updProgress(): void {
   $<HTMLButtonElement>("#finish").disabled = !all.length || n < all.length;
 }
 
+function markExerciseDone(exerciseIndex: number): void {
+  const checkboxes = document.querySelectorAll<HTMLInputElement>("#plan input");
+  const box = checkboxes[exerciseIndex];
+  if (box && !box.checked) {
+    box.checked = true;
+    box.closest(".ex")?.classList.add("done");
+    updProgress();
+  }
+}
+
 function showGuide(i: number): void {
-  if (!currentPlan.length) return;
+  if (!currentGuidedSteps.length) return;
   stopStepTimer();
-  guideIndex = Math.max(0, Math.min(i, currentPlan.length - 1));
-  const x = currentPlan[guideIndex];
+  guideIndex = Math.max(0, Math.min(i, currentGuidedSteps.length - 1));
+  const step = currentGuidedSteps[guideIndex];
   $("#guideCard").hidden = false;
+  const roundLabel =
+    step.totalRounds > 1 ? ` · ROUND ${step.round} OF ${step.totalRounds}` : "";
   $("#guideStep").textContent =
-    (x.block || "EXERCISE").toUpperCase() +
-    " · " +
-    (guideIndex + 1) +
-    " OF " +
-    currentPlan.length;
-  $("#guideName").textContent = x.name;
+    `${step.block.toUpperCase()}${roundLabel} · STEP ${guideIndex + 1} OF ${currentGuidedSteps.length}`;
+  $("#guideName").textContent = step.name;
   $("#guideInstructions").textContent =
-    x.instructions || "Move slowly and stay within a comfortable range.";
-  $("#guideSets").textContent = x.sets;
+    step.instructions || "Move slowly and stay within a comfortable range.";
+  $("#guideSets").textContent = step.sets;
   $<HTMLButtonElement>("#guidePrev").disabled = guideIndex === 0;
   $("#guideNext").textContent =
-    guideIndex === currentPlan.length - 1 ? "Back to workout" : "Next exercise";
+    guideIndex === currentGuidedSteps.length - 1
+      ? "Back to workout"
+      : step.kind === "rest"
+        ? "Skip rest"
+        : "Next step";
 
-  stepRemaining = x.duration_seconds || 30;
+  stepRemaining = step.seconds || 30;
   renderStepTimerDisplay();
 
   [...document.querySelectorAll<HTMLElement>("#plan .ex")].forEach(
-    (e, j) => (e.style.borderColor = j === guideIndex ? css("--blue") : css("--line"))
+    (e, j) => (e.style.borderColor = j === step.exerciseIndex ? css("--blue") : css("--line"))
   );
 }
 
@@ -1673,7 +1695,7 @@ $("#startGuide").onclick = () => showGuide(0);
 $("#guidePrev").onclick = () => showGuide(guideIndex - 1);
 $("#guideNext").onclick = () => {
   stopStepTimer();
-  if (guideIndex < currentPlan.length - 1) showGuide(guideIndex + 1);
+  if (guideIndex < currentGuidedSteps.length - 1) showGuide(guideIndex + 1);
   else $("#guideCard").hidden = true;
 };
 
@@ -1685,8 +1707,9 @@ if (guideTimerToggle) {
       stopStepTimer();
       return;
     }
-    if (stepRemaining <= 0 && currentPlan[guideIndex]) {
-      stepRemaining = currentPlan[guideIndex].duration_seconds || 30;
+    const activeStep = currentGuidedSteps[guideIndex];
+    if (stepRemaining <= 0 && activeStep) {
+      stepRemaining = activeStep.seconds || 30;
     }
     stepRunning = true;
     guideTimerToggle.textContent = "Pause timer";
@@ -1695,7 +1718,15 @@ if (guideTimerToggle) {
       renderStepTimerDisplay();
       if (stepRemaining <= 0) {
         stopStepTimer();
-        toast("Movement interval complete! Check off or move to the next step.");
+        const step = currentGuidedSteps[guideIndex];
+        if (step && step.kind === "work" && step.round >= step.totalRounds) {
+          markExerciseDone(step.exerciseIndex);
+        }
+        if (guideIndex < currentGuidedSteps.length - 1) {
+          toast("Interval complete! Move to the next step when ready.");
+        } else {
+          toast("Guided session complete! Review and press Finish workout.");
+        }
       }
     }, 1000);
   };
@@ -1703,7 +1734,7 @@ if (guideTimerToggle) {
 if (guideTimerReset) {
   guideTimerReset.onclick = () => {
     stopStepTimer();
-    stepRemaining = currentPlan[guideIndex]?.duration_seconds || 30;
+    stepRemaining = currentGuidedSteps[guideIndex]?.seconds || 30;
     renderStepTimerDisplay();
   };
 }
@@ -1722,15 +1753,32 @@ $("#makePlan").onclick = async () => {
       queryParams.set("level", activeProfile.level);
       queryParams.set("age_group", activeProfile.age_group);
       queryParams.set("equipment", activeProfile.equipment || "none");
+    } else {
+      const formAge = $<HTMLSelectElement>("#age").value;
+      const formLevel = $<HTMLSelectElement>("#level").value;
+      const formEquip =
+        $<HTMLInputElement>("#equip").value.trim() ||
+        getSelectedChips("profEquipChips").join(", ") ||
+        "none";
+      if (formAge === "teen" || formAge === "adult") {
+        queryParams.set("age_group", formAge);
+      }
+      queryParams.set("level", formLevel || "beginner");
+      queryParams.set("equipment", formEquip);
     }
     const r = await api<{
       level: CloudProfile["level"];
       method: TrainingMethod;
+      method_label?: string;
+      minutes?: number;
+      rounds?: number;
+      planned_seconds?: number;
       estimated_calories_burned?: number;
       exercises: WorkoutExercise[];
       note: string;
     }>(`workout?${queryParams.toString()}`);
     currentPlan = r.exercises;
+    currentGuidedSteps = buildGuidedSteps(r.exercises);
     currentPlanLevel = r.level || "beginner";
     currentPlanMethod = r.method || selectedMethod;
     const planBox = $("#plan");
@@ -1761,6 +1809,14 @@ $("#makePlan").onclick = async () => {
     const burnEstimate =
       r.estimated_calories_burned ||
       estimateWorkoutBurn(currentPlanMethod, currentPlanLevel, mins, activeProfile?.age_group);
+    const totalSec = guidedTotalSeconds(currentGuidedSteps);
+    const totalMinsLabel = Math.max(1, Math.round(totalSec / 60));
+    const roundCount = r.rounds || 1;
+    const summaryEl = document.getElementById("planSummary");
+    if (summaryEl) {
+      summaryEl.textContent =
+        `${r.method_label || TRAINING_METHOD_LABELS[currentPlanMethod]} · ${totalMinsLabel} min guided session (${formatMinutesSeconds(totalSec)} total across ${roundCount} main round${roundCount === 1 ? "" : "s"}) · Est. ~${burnEstimate} kcal burned`;
+    }
     $("#planNote").textContent = `${r.note} Estimated effort: ~${burnEstimate} kcal burned.`;
     $("#planBox").hidden = false;
     updProgress();

@@ -322,10 +322,10 @@ h2{font-size:1.18rem;margin-bottom:10px}
   <div class="method-grid" id="methodChips"></div>
   <div class="chips" id="mins"><button class="chip" data-m="5">5 min</button><button class="chip" data-m="10" aria-pressed="true">10 min</button><button class="chip" data-m="15">15 min</button><button class="chip" data-m="20">20 min</button><button class="chip" data-m="30">30 min</button><button class="chip" data-m="40">40 min</button></div>
   <button class="btn" id="makePlan" type="button">Make my plan</button>
-  <div id="planBox" hidden><div class="prog"><div id="pbar"></div></div><div id="plan"></div>
+  <div id="planBox" hidden><p class="mut" id="planSummary" style="margin:14px 0 6px;font-weight:700"></p><div class="prog"><div id="pbar"></div></div><div id="plan"></div>
   <div class="card" id="guideCard" hidden><div class="eyebrow" id="guideStep">GUIDED WORKOUT</div><h3 id="guideName">Exercise</h3><p id="guideInstructions" class="section-intro"></p><p class="mut" id="guideSets"></p>
    <div class="guide-timer"><span class="guide-clock" id="guideTimerDisplay">0:30</span><button class="btn btn-sm" id="guideTimerToggle" type="button">Start timer</button><button class="btn ghost btn-sm" id="guideTimerReset" type="button">Reset</button></div>
-   <div class="row"><button class="btn ghost" id="guidePrev" type="button">Previous</button><button class="btn" id="guideNext" type="button">Next exercise</button></div></div>
+   <div class="row"><button class="btn ghost" id="guidePrev" type="button">Previous</button><button class="btn" id="guideNext" type="button">Next step</button></div></div>
   <div class="row"><button class="btn ghost" id="startGuide" type="button">Start guided workout</button><button class="btn ghost" id="rest" type="button">Rest 30 s</button><button class="btn" id="finish" type="button" disabled>Finish workout</button></div><p class="mut" id="planNote"></p></div>
  </div>
  <p class="mut">This week: <b id="wk">0</b> workouts finished</p>

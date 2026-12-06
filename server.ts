@@ -28,12 +28,20 @@ const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const USER_LIMIT = Number(process.env.USER_DAILY_LIMIT) || 10;
 const GLOBAL_LIMIT = Number(process.env.GLOBAL_DAILY_LIMIT) || 200;
 const RETENTION_DAYS = Number(process.env.RETENTION_DAYS) || 60;
+const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 15000;
 const PORT = 3000;
 
 cleanupOldData(RETENTION_DAYS);
 
 const app = express();
-app.use(express.json());
+app.disable("x-powered-by");
+app.use(express.json({ limit: "256kb" }));
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  next();
+});
 
 class HttpError extends Error {
   status: number;
@@ -41,6 +49,14 @@ class HttpError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+function sanitizeInput(raw: unknown, maxLen: number): string {
+  return String(raw ?? "")
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
 }
 
 function uidOk(rawUid: string | string[] | undefined): string {
@@ -51,7 +67,7 @@ function uidOk(rawUid: string | string[] | undefined): string {
   return uid;
 }
 
-function spendAi(uid: string): void {
+function assertAiQuota(uid: string): void {
   const today = todayIso();
   const { mine, total } = store.getAiUsageToday(uid, today);
   if (mine >= USER_LIMIT) {
@@ -60,16 +76,23 @@ function spendAi(uid: string): void {
   if (total >= GLOBAL_LIMIT) {
     throw new HttpError(429, "The app has reached its free AI quota for today.");
   }
-  store.incrementAiUsage(uid, today);
+}
+
+function recordAiUsage(uid: string): void {
+  store.incrementAiUsage(uid, todayIso());
 }
 
 async function callGemini(prompt: string, system: string, jsonMode = false): Promise<string> {
   if (!KEY) {
     throw new HttpError(503, "GEMINI_API_KEY is not set on the server.");
   }
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const ai = new GoogleGenAI({ apiKey: KEY });
-    const response = await ai.models.generateContent({
+    const ai = new GoogleGenAI({
+      apiKey: KEY,
+      httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+    });
+    const requestPromise = ai.models.generateContent({
       model: MODEL,
       contents: prompt,
       config: {
@@ -78,10 +101,34 @@ async function callGemini(prompt: string, system: string, jsonMode = false): Pro
         ...(jsonMode ? { responseMimeType: "application/json" } : {}),
       },
     });
-    return response.text ?? "";
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new HttpError(504, "The AI service timed out. Please try again.")), GEMINI_TIMEOUT_MS);
+    });
+    const response = await Promise.race([requestPromise, timeoutPromise]);
+    const text = (response.text ?? "").trim();
+    if (!text) {
+      throw new HttpError(502, "The AI service returned an empty response. Please try again.");
+    }
+    return text;
   } catch (err) {
-    console.error("Gemini error:", err);
+    if (err instanceof HttpError) throw err;
+    const msg = err instanceof Error ? err.message : String(err);
+    const status = typeof (err as { status?: unknown })?.status === "number"
+      ? (err as { status: number }).status
+      : undefined;
+    console.error("Gemini request failed:", status ?? "error", msg.slice(0, 180));
+    if (status === 429 || /429|RESOURCE_EXHAUSTED|quota/i.test(msg)) {
+      throw new HttpError(
+        429,
+        "The AI coach is temporarily busy or has reached its API quota. Please try again shortly."
+      );
+    }
+    if (status === 401 || status === 403 || /API_KEY|PERMISSION_DENIED/i.test(msg)) {
+      throw new HttpError(503, "The AI service configuration needs attention on the server.");
+    }
     throw new HttpError(502, "The AI service is unavailable right now.");
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -391,13 +438,15 @@ app.post(
     if (ageGroup !== "teen" && ageGroup !== "adult") {
       throw new HttpError(422, "Age group must be 'teen' or 'adult'.");
     }
+    const displayName = sanitizeInput(body.displayName, 60);
     store.saveProfile({
       uid,
+      ...(displayName ? { displayName } : {}),
       age_group: ageGroup,
-      goal: String(body.goal ?? "").slice(0, 30),
-      level: String(body.level ?? "").slice(0, 20),
-      equipment: String(body.equipment ?? "").slice(0, 120),
-      diet: String(body.diet ?? "").slice(0, 80),
+      goal: sanitizeInput(body.goal, 30),
+      level: sanitizeInput(body.level, 20),
+      equipment: sanitizeInput(body.equipment, 120),
+      diet: sanitizeInput(body.diet, 80),
     });
     res.json({ ok: true });
   })
@@ -412,8 +461,8 @@ app.get(
       res.json({});
       return;
     }
-    const { goal, level, equipment, diet, age_group } = profile;
-    res.json({ goal, level, equipment, diet, age_group });
+    const { displayName, goal, level, equipment, diet, age_group } = profile;
+    res.json({ ...(displayName ? { displayName } : {}), goal, level, equipment, diet, age_group });
   })
 );
 
@@ -488,24 +537,29 @@ app.post(
   "/api/food",
   wrap(async (req, res) => {
     const uid = uidOk(req.headers["x-user-id"]);
-    const text = String(req.body?.text ?? "").slice(0, 300);
+    const text = sanitizeInput(req.body?.text, 300);
+    if (!text) {
+      throw new HttpError(422, "Please describe a meal or pick a food from the catalogue.");
+    }
     let items: Array<{ name?: unknown; grams?: unknown }> = [];
 
     if (KEY) {
-      spendAi(uid);
+      assertAiQuota(uid);
       const prompt =
         `Meal description: ${text}\n` +
         "Return a JSON array of objects with exactly these fields: name and grams. " +
         "The name MUST be one exact food ID from this catalogue: " +
         Object.keys(FOOD_BY_ID).join(", ") +
         ". Do not invent a catalogue item or calculate nutrition. JSON only.";
-      const raw = await callGemini(
-        prompt,
-        "Extract food names and gram amounts only. Do not calculate calories or macros. Use only exact catalogue IDs supplied in the prompt.",
-        true
-      );
       try {
-        const decoded = JSON.parse(raw);
+        const raw = await callGemini(
+          prompt,
+          "Extract food names and gram amounts only. Do not calculate calories or macros. Use only exact catalogue IDs supplied in the prompt.",
+          true
+        );
+        recordAiUsage(uid);
+        const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+        const decoded = JSON.parse(cleaned);
         if (Array.isArray(decoded)) {
           items = decoded;
         }
@@ -768,8 +822,14 @@ app.post(
   wrap(async (req, res) => {
     const uid = uidOk(req.headers["x-user-id"]);
     const body = req.body ?? {};
-    const question = String(body.question ?? "").slice(0, 500);
-    spendAi(uid);
+    const question = sanitizeInput(body.question, 500);
+    if (!question) {
+      throw new HttpError(422, "Please enter a question for the coach.");
+    }
+    if (!KEY) {
+      throw new HttpError(503, "GEMINI_API_KEY is not set on the server.");
+    }
+    assertAiQuota(uid);
     const d = getDashboardData(uid);
     const serverProfile = store.getProfile(uid);
     const clientProfile =
@@ -778,29 +838,29 @@ app.post(
       serverProfile ??
       (clientProfile
         ? {
-            displayName: String(clientProfile.displayName ?? "").slice(0, 60),
+            displayName: sanitizeInput(clientProfile.displayName, 60),
             age_group: clientProfile.age_group === "adult" ? "adult" : "teen",
-            goal: String(clientProfile.goal ?? "").slice(0, 30),
-            level: String(clientProfile.level ?? "").slice(0, 20),
-            equipment: String(clientProfile.equipment ?? "").slice(0, 120),
-            diet: String(clientProfile.diet ?? "").slice(0, 80),
+            goal: sanitizeInput(clientProfile.goal, 30),
+            level: sanitizeInput(clientProfile.level, 20),
+            equipment: sanitizeInput(clientProfile.equipment, 120),
+            diet: sanitizeInput(clientProfile.diet, 80),
           }
         : null);
 
     const totals =
       body.totals && typeof body.totals === "object"
         ? {
-            kcal: Number(body.totals.kcal ?? 0) || 0,
-            protein: Number(body.totals.protein ?? 0) || 0,
-            carbs: Number(body.totals.carbs ?? 0) || 0,
-            fat: Number(body.totals.fat ?? 0) || 0,
+            kcal: Math.max(0, Math.round(Number(body.totals.kcal ?? 0) || 0)),
+            protein: Math.max(0, Math.round(Number(body.totals.protein ?? 0) || 0)),
+            carbs: Math.max(0, Math.round(Number(body.totals.carbs ?? 0) || 0)),
+            fat: Math.max(0, Math.round(Number(body.totals.fat ?? 0) || 0)),
           }
         : d.totals;
 
     const workoutsThisWeek =
       typeof body.workouts_this_week === "number" &&
       Number.isFinite(body.workouts_this_week)
-        ? body.workouts_this_week
+        ? Math.max(0, Math.round(body.workouts_this_week))
         : d.workouts_this_week;
 
     const recentMeals = Array.isArray(body.meals)
@@ -808,12 +868,12 @@ app.post(
           .slice(0, 15)
           .map(
             (m: Record<string, unknown>) =>
-              `${String(m.meal_type ?? "Meal").slice(0, 15)}: ${String(m.name ?? "").slice(0, 60)} (${Math.round(Number(m.kcal ?? 0) || 0)} kcal)`
+              `${sanitizeInput(m.meal_type || "Meal", 15)}: ${sanitizeInput(m.name, 60)} (${Math.max(0, Math.round(Number(m.kcal ?? 0) || 0))} kcal)`
           )
       : d.meals.slice(0, 15).map((m) => `${m.meal_type}: ${m.name} (${Math.round(m.kcal)} kcal)`);
 
     const recentMethods = Array.isArray(body.recent_methods)
-      ? body.recent_methods.slice(0, 5).map((x: unknown) => String(x).slice(0, 20))
+      ? body.recent_methods.slice(0, 5).map((x: unknown) => sanitizeInput(x, 20)).filter(Boolean)
       : [];
 
     const monthlyWorkouts =
@@ -854,6 +914,7 @@ app.post(
       monthlyNote;
 
     const answer = await callGemini(`${ctx}\nQuestion: ${question}`, rules);
+    recordAiUsage(uid);
     res.json({ answer });
   })
 );
@@ -901,14 +962,16 @@ app.post(
     const uid = uidOk(req.headers["x-user-id"]);
     const body = req.body ?? {};
     const rawProfile = body.profile && typeof body.profile === "object" ? body.profile : null;
+    const rawDisplayName = rawProfile ? sanitizeInput(rawProfile.displayName, 60) : "";
     const profile = rawProfile
       ? {
           uid,
+          ...(rawDisplayName ? { displayName: rawDisplayName } : {}),
           age_group: rawProfile.age_group === "teen" ? ("teen" as const) : ("adult" as const),
-          goal: String(rawProfile.goal ?? "").slice(0, 30),
-          level: String(rawProfile.level ?? "").slice(0, 20),
-          equipment: String(rawProfile.equipment ?? "").slice(0, 120),
-          diet: String(rawProfile.diet ?? "").slice(0, 80),
+          goal: sanitizeInput(rawProfile.goal, 30),
+          level: sanitizeInput(rawProfile.level, 20),
+          equipment: sanitizeInput(rawProfile.equipment, 120),
+          diet: sanitizeInput(rawProfile.diet, 80),
         }
       : undefined;
     const foods = Array.isArray(body.foods)
@@ -948,7 +1011,7 @@ app.get("/", (_req, res) => {
   res.sendFile(path.join(staticDir, "index.html"));
 });
 
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && !process.env.FITAI_NO_LISTEN) {
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`FitAI server listening on http://0.0.0.0:${PORT}`);
   });
